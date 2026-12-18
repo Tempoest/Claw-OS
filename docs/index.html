@@ -1,68 +1,45 @@
 <!doctype html>
-<html>
-    <head>
-        <meta charset="utf-8" />
-        <title>claw_os — a tiny x86_64 kernel in Rust</title>
-        <style>
-            body {
-                background: #111;
-                color: #ddd;
-                font-family: monospace;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                padding: 24px;
-            }
-            img {
-                width: 720px;
-                max-width: 100%;
-                border: 1px solid #333;
-                border-radius: 8px;
-            }
-            h1 {
-                color: #f97316;
-            }
-            a {
-                color: #8fd53e;
-            }
-            code {
-                background: #222;
-                padding: 2px 6px;
-                border-radius: 4px;
-            }
-            p {
-                max-width: 720px;
-                line-height: 1.5;
-            }
-        </style>
-    </head>
-    <body>
-        <h1>🦀 Claw OS</h1>
-        <p>
-            Bare-metal x86_64 kernel written in Rust from scratch. Interactive
-            shell: <code>help</code>, <code>uptime</code>, <code>echo</code>,
-            <code>clear</code>, <code>reboot</code> — with a hardware blinking
-            cursor and colored output.
-        </p>
-
-        <img src="screenshot.png" alt="claw_os shell" />
-
-        <p>
-            Run it yourself (one line, needs
-            <a href="https://www.qemu.org/download/">QEMU</a>):
-        </p>
-        <p>
-            <code
-                >curl -L -o claw_os.img
-                https://github.com/Tempoest/Claw-OS/releases/latest/download/claw_os.img
-                &amp;&amp; qemu-system-x86_64 -drive
-                format=raw,file=claw_os.img</code
-            >
-        </p>
-
-        <p>
-            <a href="https://github.com/Tempoest/Claw-OS">Source on GitHub</a> ·
-            <a href="https://os.phil-opp.com">Writing an OS in Rust</a>
-        </p>
-    </body>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Claw OS — a Rust desktop for QEMU</title>
+    <style>
+      :root { color-scheme: dark; font: 17px/1.6 system-ui, sans-serif; color: #eeefff; background: #0c0e1b; }
+      body { max-width: 1000px; margin: auto; padding: 3rem 5% 2rem; }
+      header, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.6rem; }
+      header { justify-content: space-between; }
+      h1 { margin: 0; letter-spacing: -.04em; font-size: 2.4rem; }
+      h1 span { color: #70edce; letter-spacing: -.07em; margin-right: .4em; }
+      h2 { font-size: 1.4rem; margin-bottom: .3rem; }
+      p { max-width: 76ch; color: #c1c4db; }
+      a { color: #c5b6ff; text-underline-offset: .25em; }
+      a:hover { color: #70edce; }
+      a[download] { padding: .65rem 1.2rem; border-radius: .7rem; color: #131522; background: #b9a2ff; text-decoration: none; font-weight: 650; }
+      a[download]:hover { background: #70edce; }
+      img { display: block; box-sizing: border-box; width: 100%; height: auto; margin: 1.5rem 0; border: 1px solid #373a50; border-radius: .9rem; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border-radius: .7rem; background: #191c2e; color: #91f3d9; }
+      kbd { font: .9em monospace; color: #eeefff; background: #272b42; padding: .18em .38em; border-radius: .3rem; }
+      footer { margin-top: 2rem; border-top: 1px solid #373a50; padding-top: 1.2rem; font-size: .9rem; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1><span aria-hidden="true">///</span>Claw OS</h1>
+      <nav>
+        <a href="https://github.com/Tempoest/Claw-OS">Source on GitHub</a>
+        <a href="claw_os.img" download>Download disk image</a>
+      </nav>
+    </header>
+    <main>
+      <p>A small x86_64 operating system written in Rust. Open a terminal, switch workspaces and take notes in English or Ukrainian.</p>
+      <img src="screenshot.png" width="1280" height="800" alt="The Claw OS desktop in QEMU with a terminal, quick settings and a dock over a ringed planet">
+      <h2>Run it in QEMU</h2>
+      <p>Install <a href="https://www.qemu.org/download/">QEMU</a>, download the disk image and open a terminal in its folder. Run this command on Windows, Linux or macOS.</p>
+      <pre><code>qemu-system-x86_64 -m 128M -vga std -nic none -rtc base=localtime -drive format=raw,if=ide,file=claw_os.img</code></pre>
+      <p>Press <kbd>F1</kbd> to search apps or <kbd>F5</kbd> for shortcuts. Use <kbd>Alt</kbd> + <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to switch workspaces.</p>
+      <p>Press <kbd>F3</kbd> for Notes. <kbd>Alt</kbd> + <kbd>U</kbd> switches between US and Ukrainian input. <kbd>Ctrl</kbd> + <kbd>S</kbd> saves one note inside your disk image. Keep the image private after saving.</p>
+    </main>
+    <footer>Built for Terra by Hack Club, starting with <a href="https://os.phil-opp.com/">Writing an OS in Rust</a>.</footer>
+  </body>
 </html>
