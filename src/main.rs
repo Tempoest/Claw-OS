@@ -5,6 +5,7 @@
 #![reexport_test_harness_main = "test_main"]
 
 extern crate alloc;
+mod desktop;
 
 use bootloader::{BootInfo, entry_point};
 use claw_os::{
@@ -27,12 +28,14 @@ fn kernel_main(boot_info: &'static BootInfo) -> ! {
 
     #[cfg(test)]
     test_main();
+    desktop::start(&mapper, offset);
     shell::run()
 }
 
 #[cfg(not(test))]
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
+    desktop::leave_graphics();
     claw_os::serial_println!("{}", info);
     claw_os::println!("{}", info);
     claw_os::hlt_loop();

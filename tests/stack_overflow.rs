@@ -56,5 +56,5 @@ extern "x86-interrupt" fn test_double_fault_handler(
 ) -> ! {
     serial_println!("[OK]");
     exit_qemu(QemuExitCode::Success);
-    loop {}
+    claw_os::hlt_loop()
 }
