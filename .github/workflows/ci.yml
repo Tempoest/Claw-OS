@@ -16,5 +16,11 @@ jobs:
       - name: bootimage
         run: cargo install bootimage
 
-      - name: Tests (QEMU boots the kernel"
-        run: cargo test
+      - name: Kernel tests in QEMU
+        run: cargo test --locked
+
+      - name: Boot and exercise the release image
+        run: |
+          cargo bootimage --release
+          python3 tools/package.py target/x86_64-claw_os/release/bootimage-claw_os.bin claw_os.img
+          python3 tools/smoke.py claw_os.img
