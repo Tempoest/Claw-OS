@@ -3,13 +3,14 @@ use bootloader::bootinfo::MemoryRegionType;
 use x86_64::PhysAddr;
 use x86_64::structures::paging::OffsetPageTable;
 use x86_64::structures::paging::PageTable;
-use x86_64::structures::paging::mapper;
-use x86_64::structures::paging::page;
 use x86_64::{
     VirtAddr,
     structures::paging::{FrameAllocator, Mapper, Page, PhysFrame, Size4KiB},
 };
 
+/// # Safety
+/// The bootloader must provide a complete physical mapping at this offset.
+/// The caller must take exclusive ownership of the active page tables once.
 pub unsafe fn init(physical_memory_offset: VirtAddr) -> OffsetPageTable<'static> {
     unsafe {
         let level_4_table = active_level_4_table(physical_memory_offset);
@@ -23,6 +24,8 @@ pub struct BootInfoFrameAllocator {
 }
 
 impl BootInfoFrameAllocator {
+    /// # Safety
+    /// Usable memory must be unclaimed. Construct just one allocator per map.
     pub unsafe fn init(memory_map: &'static MemoryMap) -> Self {
         BootInfoFrameAllocator {
             memory_map,

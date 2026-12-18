@@ -115,7 +115,11 @@ impl Writer {
     }
 
     fn update_cursor(&self) {
-        let pos = ((BUFFER_HEIGHT - 1) * BUFFER_WIDTH + self.column_position.min(BUFFER_WIDTH - 1)) as u16;
+        self.cursor_at(self.column_position);
+    }
+
+    fn cursor_at(&self, column: usize) {
+        let pos = ((BUFFER_HEIGHT - 1) * BUFFER_WIDTH + column.min(BUFFER_WIDTH - 1)) as u16;
         let mut index: Port<u8> = Port::new(0x3D4);
         let mut data: Port<u8> = Port::new(0x3D5);
         unsafe {
@@ -245,6 +249,51 @@ pub fn enable_cursor() {
     }
 }
 
+pub fn display_shell(shell: &crate::shell::Shell) {
+    use Color::*;
+    x86_64::instructions::interrupts::without_interrupts(|| {
+        let mut writer = WRITER.lock();
+        let (input, cursor) = shell.visible_input(BUFFER_WIDTH - 2);
+        let mut rows = [[b' '; BUFFER_WIDTH]; BUFFER_HEIGHT];
+        let header = b"Claw OS   /   VGA console     Type help for commands";
+        rows[0][..header.len()].copy_from_slice(header);
+        let mut row = BUFFER_HEIGHT - 1;
+        for line in shell.lines.iter().rev().skip(shell.scroll) {
+            let bytes = if line.is_empty() {
+                b" " as &[u8]
+            } else {
+                line.as_bytes()
+            };
+            for chunk in bytes.chunks(BUFFER_WIDTH).rev() {
+                if row == 1 {
+                    break;
+                }
+                row -= 1;
+                rows[row][..chunk.len()].copy_from_slice(chunk);
+            }
+        }
+        rows[BUFFER_HEIGHT - 1][0] = b'>';
+        rows[BUFFER_HEIGHT - 1][2..2 + input.len()].copy_from_slice(input.as_bytes());
+        for (y, line) in rows.iter().enumerate() {
+            let color = if y == 0 {
+                LightCyan
+            } else if line[0] == b'>' {
+                LightGreen
+            } else {
+                LightGray
+            };
+            for (slot, &byte) in writer.buffer.chars[y].iter_mut().zip(line) {
+                slot.write(ScreenChar {
+                    ascii_character: byte,
+                    color_code: ColorCode::new(color, Black),
+                });
+            }
+        }
+        writer.column_position = 2 + input.len();
+        writer.cursor_at(cursor + 2);
+    });
+}
+
 pub fn backspace() {
     use x86_64::instructions::interrupts;
     interrupts::without_interrupts(|| WRITER.lock().backspace());
@@ -266,7 +315,12 @@ fn erase_across_soft_wrap() {
         writer.backspace();
         writer.backspace();
         assert_eq!(writer.column_position, BUFFER_WIDTH - 1);
-        assert_eq!(writer.buffer.chars[BUFFER_HEIGHT - 1][BUFFER_WIDTH - 1].read().ascii_character, b' ');
+        assert_eq!(
+            writer.buffer.chars[BUFFER_HEIGHT - 1][BUFFER_WIDTH - 1]
+                .read()
+                .ascii_character,
+            b' '
+        );
         writer.clear();
     });
 }

@@ -7,6 +7,7 @@
 
 pub mod allocator;
 pub mod gdt;
+pub mod input;
 pub mod interrupts;
 pub mod memory;
 pub mod serial;
@@ -23,13 +24,18 @@ use crate::interrupts::set_pit_frequency;
 pub fn init() {
     gdt::init();
     interrupts::init_idt();
-    unsafe { interrupts::PICS.lock().initialize() };
+    unsafe {
+        let mut pics = interrupts::PICS.lock();
+        pics.initialize();
+        // Only enable IRQs with installed handlers. The mouse is optional.
+        pics.write_masks(0xfc, 0xff);
+    }
     set_pit_frequency(1000);
     x86_64::instructions::interrupts::enable();
 }
 
 pub trait Testable {
-    fn run(&self) -> ();
+    fn run(&self);
 }
 
 impl<T> Testable for T

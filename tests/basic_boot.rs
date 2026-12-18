@@ -8,13 +8,16 @@ use core::panic::PanicInfo;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
+    claw_os::init();
     test_main();
-
-    loop{}
+    claw_os::hlt_loop()
 }
 
-fn test_runner(tests: &[&dyn Fn()]) {
-    unimplemented!();
+#[test_case]
+fn timer_interrupts_reach_kernel() {
+    let start = claw_os::interrupts::ticks();
+    x86_64::instructions::hlt();
+    assert!(claw_os::interrupts::ticks() > start);
 }
 
 #[panic_handler]
