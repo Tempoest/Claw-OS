@@ -7,7 +7,7 @@
 extern crate alloc;
 
 use alloc::{boxed::Box, vec::Vec};
-use bootloader::{BootInfo, bootinfo, entry_point};
+use bootloader::{BootInfo, entry_point};
 use claw_os::allocator::HEAP_SIZE;
 use core::panic::PanicInfo;
 
@@ -26,6 +26,16 @@ fn main(boot_info: &'static BootInfo) -> ! {
 
     test_main();
     loop {}
+}
+
+#[test_case]
+fn reuse_adjacent_free_blocks() {
+    let a = Vec::<u8>::with_capacity(HEAP_SIZE / 3);
+    let b = Vec::<u8>::with_capacity(HEAP_SIZE / 3);
+    core::hint::black_box((&a, &b));
+    drop((a, b));
+    let mut large = Vec::<u8>::new();
+    assert!(large.try_reserve_exact(HEAP_SIZE * 3 / 4).is_ok());
 }
 
 #[test_case]

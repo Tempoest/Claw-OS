@@ -49,6 +49,7 @@ struct Buffer {
 
 pub struct Writer {
     column_position: usize,
+    wrapped_rows: usize,
     color_code: ColorCode,
     buffer: &'static mut Buffer,
 }
@@ -56,10 +57,15 @@ pub struct Writer {
 impl Writer {
     pub fn write_byte(&mut self, byte: u8) {
         match byte {
-            b'\n' => self.new_line(),
+            b'\n' => {
+                self.wrapped_rows = 0;
+                self.new_line();
+                self.update_cursor();
+            }
             byte => {
                 if self.column_position >= BUFFER_WIDTH {
                     self.new_line();
+                    self.wrapped_rows = (self.wrapped_rows + 1).min(BUFFER_HEIGHT - 1);
                 }
 
                 let row = BUFFER_HEIGHT - 1;
@@ -77,6 +83,18 @@ impl Writer {
     }
 
     pub fn backspace(&mut self) {
+        // Only undo automatic wrapping, never cross an explicit newline.
+        if self.column_position == 0 && self.wrapped_rows > 0 {
+            for row in (1..BUFFER_HEIGHT).rev() {
+                for col in 0..BUFFER_WIDTH {
+                    let ch = self.buffer.chars[row - 1][col].read();
+                    self.buffer.chars[row][col].write(ch);
+                }
+            }
+            self.clear_row(0);
+            self.wrapped_rows -= 1;
+            self.column_position = BUFFER_WIDTH;
+        }
         if self.column_position > 0 {
             self.column_position -= 1;
             self.buffer.chars[BUFFER_HEIGHT - 1][self.column_position].write(ScreenChar {
@@ -88,6 +106,7 @@ impl Writer {
     }
 
     pub fn clear(&mut self) {
+        self.wrapped_rows = 0;
         for row in 0..BUFFER_HEIGHT {
             self.clear_row(row)
         }
@@ -96,7 +115,7 @@ impl Writer {
     }
 
     fn update_cursor(&self) {
-        let pos = ((BUFFER_HEIGHT - 1) * BUFFER_WIDTH + self.column_position) as u16;
+        let pos = ((BUFFER_HEIGHT - 1) * BUFFER_WIDTH + self.column_position.min(BUFFER_WIDTH - 1)) as u16;
         let mut index: Port<u8> = Port::new(0x3D4);
         let mut data: Port<u8> = Port::new(0x3D5);
         unsafe {
@@ -162,6 +181,7 @@ pub fn print_colored(foreground: Color, background: Color, args: core::fmt::Argu
 lazy_static! {
     pub static ref WRITER: Mutex<Writer> = Mutex::new(Writer {
         column_position: 0,
+        wrapped_rows: 0,
         color_code: ColorCode::new(Color::Yellow, Color::Black),
         buffer: unsafe { &mut *(0xb8000 as *mut Buffer) },
     });
@@ -233,6 +253,22 @@ pub fn backspace() {
 pub fn clear() {
     use x86_64::instructions::interrupts;
     interrupts::without_interrupts(|| WRITER.lock().clear());
+}
+
+#[test_case]
+fn erase_across_soft_wrap() {
+    x86_64::instructions::interrupts::without_interrupts(|| {
+        let mut writer = WRITER.lock();
+        writer.clear();
+        for _ in 0..=BUFFER_WIDTH {
+            writer.write_byte(b'a');
+        }
+        writer.backspace();
+        writer.backspace();
+        assert_eq!(writer.column_position, BUFFER_WIDTH - 1);
+        assert_eq!(writer.buffer.chars[BUFFER_HEIGHT - 1][BUFFER_WIDTH - 1].read().ascii_character, b' ');
+        writer.clear();
+    });
 }
 
 #[test_case]

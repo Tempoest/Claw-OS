@@ -1,5 +1,3 @@
-use crate::allocator::bump;
-
 use super::{Locked, align_up};
 use alloc::alloc::{GlobalAlloc, Layout};
 use core::ptr;
@@ -23,7 +21,7 @@ unsafe impl GlobalAlloc for Locked<BumpAllocator> {
         }
     }
 
-    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+    unsafe fn dealloc(&self, _ptr: *mut u8, _layout: Layout) {
         let mut bump = self.lock();
 
         bump.allocation -= 1;
@@ -40,6 +38,12 @@ pub struct BumpAllocator {
     allocation: usize,
 }
 
+impl Default for BumpAllocator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl BumpAllocator {
     pub const fn new() -> Self {
         BumpAllocator {
@@ -50,6 +54,8 @@ impl BumpAllocator {
         }
     }
 
+    /// # Safety
+    /// The caller must exclusively own the mapped range for the allocator's lifetime.
     pub unsafe fn init(&mut self, heap_start: usize, heap_size: usize) {
         self.heap_start = heap_start;
         self.heap_end = heap_start + heap_size;
